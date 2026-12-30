@@ -1,0 +1,1531 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>dmwMLSGame 游戏库</title>
+<link rel="icon" href="assets/icon.ico">
+<style>
+  @font-face {
+    font-family: 'PVZFont';
+    src: url('assets/ttf/FBUSV8C5EI.ttf') format('truetype');
+    font-display: swap;
+  }
+
+  :root {
+    --text: #e8f5e9;
+    --panel: rgba(12, 22, 12, 0.72);
+    --panel-soft: rgba(12, 22, 12, 0.56);
+    --border: rgba(255, 255, 255, 0.14);
+    --muted: rgba(232, 245, 233, 0.76);
+    --green: #69db7c;
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body { min-height: 100%; }
+  body {
+    font-family: 'PVZFont', "Microsoft YaHei", "PingFang SC", sans-serif;
+    color: var(--text);
+    overflow-x: hidden;
+    min-height: 100vh;
+    transition: color .35s ease;
+  }
+  body.light-mode {
+    --text: #15240f;
+    --panel: rgba(255, 255, 255, 0.72);
+    --panel-soft: rgba(255, 255, 255, 0.58);
+    --border: rgba(0, 0, 0, 0.14);
+    --muted: rgba(21, 36, 15, 0.72);
+  }
+
+  /* 游戏库：纯色背景，不放图片（暗色为近黑深灰，亮色为浅米绿） */
+  .bg {
+    position: fixed;
+    inset: 0;
+    background-color: #202020;
+    background-position: center;
+    background-size: cover;
+    background-repeat: no-repeat;
+    transition: background-color .45s ease, filter .45s ease;
+    z-index: -2;
+  }
+  /* 游戏详情页：换成对应游戏的背景图，新增游戏时在这里追加一条规则 */
+  body.game-mode .bg {
+    background-image: url('assets/Pvz2DemonKing.png');
+    filter: brightness(.48);
+  }
+  .bg-veil {
+    position: fixed;
+    inset: 0;
+    background: rgba(255, 255, 255, .32);
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity .45s ease;
+    z-index: -1;
+  }
+  body.light-mode .bg { background-color: #eef4e6; }
+  body.light-mode.game-mode .bg { filter: none; }
+  body.light-mode .bg-veil { opacity: 1; }
+
+  /* 从游戏库的「下载 Windows / Android 启动器」进入时不显示游戏标题、制作组标签与底部说明板块 */
+  body.launcher-entry .game-logo,
+  body.launcher-entry [data-game-tab="credits"],
+  body.launcher-entry .info-grid { display: none; }
+
+  /* ===== 顶部栏 ===== */
+  .topbar {
+    position: relative;
+    display: grid;
+    grid-template-columns: 1fr auto 1fr;
+    align-items: center;
+    gap: 18px;
+    padding: 14px 30px;
+    background: linear-gradient(90deg, rgba(110,24,24,.92), rgba(122,62,12,.84), rgba(112,94,14,.78), rgba(20,82,27,.74), rgba(12,58,84,.78), rgba(70,34,110,.84), rgba(112,20,58,.88), rgba(110,24,24,.92));
+    background-size: 300% 100%;
+    animation: topbarShine 18s linear infinite;
+    backdrop-filter: blur(8px);
+    box-shadow: 0 4px 22px rgba(0,0,0,.45);
+  }
+  .topbar::after {
+    content: '';
+    position: absolute;
+    left: 0; right: 0; bottom: 0;
+    height: 2px;
+    background-image: linear-gradient(90deg, #ff6b6b, #ffa94d, #ffe066, #69db7c, #4dd0e1, #4dabf7, #b197fc, #f783ac, #ff6b6b);
+    background-size: 300% auto;
+    animation: titleShine 14s linear infinite;
+  }
+  .brand {
+    justify-self: start;
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    border: 0;
+    background: transparent;
+    color: inherit;
+    cursor: pointer;
+    padding: 0;
+    min-width: 0;
+  }
+  .brand-ico {
+    width: 50px;
+    height: 50px;
+    border-radius: 13px;
+    object-fit: cover;
+    image-rendering: auto;
+    box-shadow: 0 6px 18px rgba(0,0,0,.35);
+  }
+  .brand-text {
+    font-family: "Microsoft YaHei", "PingFang SC", sans-serif;
+    font-weight: 900;
+    font-size: clamp(22px, 2.2vw, 30px);
+    letter-spacing: .5px;
+    white-space: nowrap;
+    background-image: linear-gradient(90deg, #fff, #ffe8a3, #fff, #b8f7c2, #fff);
+    background-size: 300% auto;
+    -webkit-background-clip: text;
+    background-clip: text;
+    -webkit-text-fill-color: transparent;
+    color: transparent;
+    animation: titleShine 14s linear infinite;
+  }
+
+  .tabs {
+    display: flex;
+    gap: 10px;
+    flex-wrap: wrap;
+    justify-content: center;
+  }
+  .tab {
+    position: relative;
+    font-family: "Microsoft YaHei", "PingFang SC", sans-serif;
+    padding: 10px 22px;
+    border: 1px solid transparent;
+    border-radius: 10px;
+    background: transparent;
+    font-size: 15px;
+    cursor: pointer;
+    text-decoration: none;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    color: transparent;
+    background-image: linear-gradient(90deg, #ff6b6b, #ffa94d, #ffe066, #69db7c, #4dd0e1, #4dabf7, #b197fc, #f783ac, #ff6b6b);
+    background-size: 300% auto;
+    -webkit-background-clip: text;
+    background-clip: text;
+    -webkit-text-fill-color: transparent;
+    animation: titleShine 14s linear infinite;
+    transition: box-shadow .2s, transform .15s;
+  }
+  .tab::before,
+  .rainbow-edge::before {
+    content: '';
+    position: absolute;
+    inset: 0;
+    border-radius: inherit;
+    padding: 1.5px;
+    background-image: linear-gradient(90deg, #ff6b6b, #ffa94d, #ffe066, #69db7c, #4dd0e1, #4dabf7, #b197fc, #f783ac, #ff6b6b);
+    background-size: 300% auto;
+    -webkit-mask: linear-gradient(#fff 0 0) content-box, linear-gradient(#fff 0 0);
+    -webkit-mask-composite: xor;
+    mask-composite: exclude;
+    animation: titleShine 14s linear infinite;
+    pointer-events: none;
+  }
+  .tab::before { border-radius: 10px; }
+  .tab:hover { box-shadow: 0 0 14px rgba(255,255,255,.32); transform: translateY(-1px); }
+  .tab.active { font-weight: 800; box-shadow: 0 0 18px rgba(255,255,255,.42); }
+
+  .top-actions { justify-self: end; display: flex; align-items: center; gap: 10px; }
+  .bright-toggle {
+    position: relative;
+    font-family: "Microsoft YaHei", "PingFang SC", sans-serif;
+    padding: 10px 18px;
+    border: 1px solid transparent;
+    border-radius: 10px;
+    background: transparent;
+    font-size: 14px;
+    cursor: pointer;
+    color: transparent;
+    background-image: linear-gradient(90deg, #ff6b6b, #ffa94d, #ffe066, #69db7c, #4dd0e1, #4dabf7, #b197fc, #f783ac, #ff6b6b);
+    background-size: 300% auto;
+    -webkit-background-clip: text;
+    background-clip: text;
+    -webkit-text-fill-color: transparent;
+    animation: titleShine 14s linear infinite;
+  }
+  .bright-toggle::before {
+    content: '';
+    position: absolute;
+    inset: 0;
+    border-radius: 10px;
+    padding: 1.5px;
+    background-image: linear-gradient(90deg, #ff6b6b, #ffa94d, #ffe066, #69db7c, #4dd0e1, #4dabf7, #b197fc, #f783ac, #ff6b6b);
+    background-size: 300% auto;
+    -webkit-mask: linear-gradient(#fff 0 0) content-box, linear-gradient(#fff 0 0);
+    -webkit-mask-composite: xor;
+    mask-composite: exclude;
+    animation: titleShine 14s linear infinite;
+    pointer-events: none;
+  }
+
+  .content { padding: 28px 30px 54px; max-width: 1500px; margin: 0 auto; }
+  .view { display: none; animation: fade .32s ease; }
+  .view.active { display: block; }
+  @keyframes fade { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: none; } }
+  @keyframes titleShine { to { background-position: 300% center; } }
+  @keyframes topbarShine { to { background-position: 300% center; } }
+
+  /* ===== 游戏库首页 ===== */
+  .library-hero {
+    max-width: 1120px;
+    margin: 7vh auto 38px;
+    text-align: center;
+  }
+  .library-kicker {
+    font-family: "Microsoft YaHei", "PingFang SC", sans-serif;
+    font-size: 13px;
+    letter-spacing: .34em;
+    text-indent: .34em;
+    opacity: .72;
+    text-transform: uppercase;
+  }
+  .library-title {
+    margin: 16px 0 18px;
+    font-size: clamp(46px, 8vw, 92px);
+    line-height: 1;
+    letter-spacing: 2px;
+    background-image: linear-gradient(90deg, #ff6b6b, #ffa94d, #ffe066, #69db7c, #4dd0e1, #4dabf7, #b197fc, #f783ac, #ff6b6b);
+    background-size: 300% auto;
+    -webkit-background-clip: text;
+    background-clip: text;
+    -webkit-text-fill-color: transparent;
+    filter: drop-shadow(0 3px 14px rgba(0,0,0,.55));
+    animation: titleShine 14s linear infinite;
+  }
+  .library-sub {
+    max-width: 760px;
+    margin: 0 auto;
+    font-family: "Microsoft YaHei", "PingFang SC", sans-serif;
+    font-size: 16px;
+    line-height: 1.95;
+    color: var(--muted);
+  }
+  .library-cta {
+    width: min(360px, 100%);
+    margin: 28px auto 0;
+    font-size: 19px;
+    padding: 17px 26px;
+  }
+
+  .library-grid-head {
+    max-width: 1240px;
+    margin: 0 auto 18px;
+    display: flex;
+    align-items: end;
+    justify-content: space-between;
+    gap: 16px;
+  }
+  .library-grid-head h2 {
+    position: relative;
+    padding-left: 15px;
+    font-size: 27px;
+    letter-spacing: 1px;
+  }
+  .library-grid-head h2::before {
+    content: '';
+    position: absolute;
+    left: 0; top: 8%; bottom: 8%;
+    width: 4px;
+    border-radius: 3px;
+    background: linear-gradient(180deg, #ff6b6b, #ffe066, #69db7c, #4dabf7, #b197fc);
+  }
+  .library-count {
+    font-family: "Microsoft YaHei", "PingFang SC", sans-serif;
+    font-size: 14px;
+    color: var(--muted);
+  }
+  .game-grid {
+    max-width: 1240px;
+    margin: 0 auto;
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(245px, 1fr));
+    gap: 24px;
+  }
+  .game-tile {
+    position: relative;
+    text-align: left;
+    border: 1px solid var(--border);
+    border-radius: 22px;
+    padding: 18px;
+    background: var(--panel);
+    box-shadow: 0 12px 34px rgba(0,0,0,.38);
+    color: inherit;
+    cursor: pointer;
+    overflow: hidden;
+    transition: transform .18s ease, box-shadow .18s ease, border-color .18s ease;
+  }
+  .game-tile:hover {
+    transform: translateY(-5px);
+    box-shadow: 0 18px 42px rgba(0,0,0,.52);
+    border-color: rgba(255,255,255,.32);
+  }
+  .game-cover {
+    width: 100%;
+    aspect-ratio: 1 / 1;
+    border-radius: 17px;
+    overflow: hidden;
+    background: rgba(255,255,255,.08);
+    box-shadow: inset 0 0 0 1px rgba(255,255,255,.12);
+  }
+  .game-cover img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    transition: transform .28s ease;
+  }
+  .game-tile:hover .game-cover img { transform: scale(1.055); }
+  .game-name {
+    margin-top: 16px;
+    font-size: 24px;
+    letter-spacing: .5px;
+    line-height: 1.2;
+  }
+  .game-desc {
+    margin-top: 8px;
+    font-family: "Microsoft YaHei", "PingFang SC", sans-serif;
+    font-size: 13px;
+    line-height: 1.7;
+    color: var(--muted);
+    min-height: 44px;
+  }
+  .game-platforms { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12px; }
+  .game-platforms span {
+    font-family: "Microsoft YaHei", "PingFang SC", sans-serif;
+    font-size: 12px;
+    padding: 4px 10px;
+    border-radius: 999px;
+    background: rgba(255,255,255,.08);
+    border: 1px solid rgba(255,255,255,.16);
+  }
+  body.light-mode .game-platforms span { background: rgba(0,0,0,.05); border-color: rgba(0,0,0,.14); }
+  .game-enter {
+    margin-top: 15px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    font-family: "Microsoft YaHei", "PingFang SC", sans-serif;
+    font-size: 14px;
+    font-weight: 700;
+    color: var(--green);
+  }
+  body.light-mode .game-enter { color: #2e7d32; }
+
+  /* ===== PVZ 游戏页 ===== */
+  .game-subbar {
+    display: flex;
+    align-items: center;
+    gap: 18px;
+    flex-wrap: wrap;
+    margin-bottom: 24px;
+  }
+  .back-btn {
+    position: relative;
+    border: 1px solid var(--border);
+    border-radius: 11px;
+    padding: 10px 16px;
+    background: rgba(255,255,255,.08);
+    color: inherit;
+    font-family: "Microsoft YaHei", "PingFang SC", sans-serif;
+    font-size: 14px;
+    cursor: pointer;
+    transition: background .2s, transform .15s;
+  }
+  .back-btn:hover { background: rgba(255,255,255,.15); transform: translateX(-2px); }
+  body.light-mode .back-btn { background: rgba(0,0,0,.05); }
+  .game-logo {
+    height: 58px;
+    max-width: min(48vw, 380px);
+    object-fit: contain;
+    filter: drop-shadow(0 5px 12px rgba(0,0,0,.45));
+  }
+  .game-tabs {
+    margin-left: auto;
+    display: flex;
+    gap: 8px;
+    flex-wrap: wrap;
+  }
+  .game-panel { display: none; animation: fade .28s ease; }
+  .game-panel.active { display: block; }
+
+  .dl-wrap { max-width: 1500px; margin: 0 auto; padding: 4px 8px 30px; }
+  .rainbow-edge { position: relative; }
+  .rainbow-edge::before { border-radius: inherit; }
+
+  .dl-hero {
+    display: flex;
+    align-items: center;
+    gap: 26px;
+    flex-wrap: wrap;
+    padding: 25px 28px;
+    border-radius: 18px;
+    background: var(--panel);
+    box-shadow: 0 12px 34px rgba(0,0,0,.42);
+  }
+  .dl-ico {
+    width: 108px;
+    height: 108px;
+    border-radius: 22px;
+    object-fit: cover;
+    flex: none;
+    box-shadow: 0 10px 24px rgba(0,0,0,.35);
+  }
+  .dl-info { min-width: 270px; flex: 1; }
+  .dl-name { font-size: 31px; letter-spacing: 1px; }
+  .dl-sub {
+    margin-top: 10px;
+    font-family: "Microsoft YaHei", "PingFang SC", sans-serif;
+    font-size: 15px;
+    line-height: 1.8;
+    color: var(--muted);
+  }
+  .dl-tags { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 15px; }
+  .dl-tag {
+    font-family: "Microsoft YaHei", "PingFang SC", sans-serif;
+    font-size: 13px;
+    padding: 6px 12px;
+    border-radius: 999px;
+    background: rgba(255,255,255,.08);
+    border: 1px solid var(--border);
+  }
+  body.light-mode .dl-tag { background: rgba(0,0,0,.05); }
+
+  .launcher-status {
+    margin-top: 20px;
+    padding: 14px 18px;
+    border-radius: 13px;
+    background: var(--panel-soft);
+    border: 1px solid var(--border);
+    font-family: "Microsoft YaHei", "PingFang SC", sans-serif;
+    font-size: 14px;
+    line-height: 1.7;
+  }
+  .launcher-status.error {
+    border-color: rgba(255, 135, 135, .55);
+    color: #ffc9c9;
+    background: rgba(90, 24, 24, .5);
+  }
+  body.light-mode .launcher-status.error { color: #9c2b2b; background: rgba(255, 235, 235, .75); }
+  .launcher-retry {
+    margin-left: 12px;
+    border: 1px solid currentColor;
+    border-radius: 9px;
+    padding: 6px 12px;
+    background: transparent;
+    color: inherit;
+    cursor: pointer;
+    font-family: inherit;
+  }
+
+  .dl-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(310px, 1fr));
+    gap: 22px;
+    margin-top: 24px;
+  }
+  .dl-card {
+    border-radius: 18px;
+    padding: 26px 27px 28px;
+    background: var(--panel);
+    border: 1px solid rgba(255,255,255,.08);
+    box-shadow: 0 10px 30px rgba(0,0,0,.38);
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+    min-width: 0;
+  }
+  .dl-card-big { padding: 30px 32px 32px; }
+  .plat-head { display: flex; align-items: center; gap: 12px; font-size: 25px; }
+  .plat-head svg { width: 30px; height: 30px; flex: none; }
+  .plat-sub, .plat-meta {
+    font-family: "Microsoft YaHei", "PingFang SC", sans-serif;
+    font-size: 14px;
+    line-height: 1.7;
+    color: var(--muted);
+  }
+  .plat-meta { word-break: break-all; }
+  .dl-actions { display: flex; align-items: stretch; gap: 12px; margin-top: auto; flex-wrap: wrap; }
+  .dl-btn {
+    position: relative;
+    flex: 1 1 190px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 10px;
+    margin-top: auto;
+    padding: 17px 24px;
+    border-radius: 13px;
+    text-decoration: none;
+    font-family: "Microsoft YaHei", "PingFang SC", sans-serif;
+    font-size: 20px;
+    font-weight: 800;
+    cursor: pointer;
+    color: transparent;
+    background-image: linear-gradient(90deg, #ff6b6b, #ffa94d, #ffe066, #69db7c, #4dd0e1, #4dabf7, #b197fc, #f783ac, #ff6b6b);
+    background-size: 300% auto;
+    -webkit-background-clip: text;
+    background-clip: text;
+    -webkit-text-fill-color: transparent;
+    animation: titleShine 14s linear infinite;
+    transition: box-shadow .2s, transform .12s;
+  }
+  .dl-btn:hover { box-shadow: 0 0 22px rgba(255,255,255,.32); transform: translateY(-1px); }
+  .dl-btn:active { transform: translateY(1px); }
+  .dl-btn .btn-ico { width: 23px; height: 23px; flex: none; }
+  .dl-btn .btn-ico path, .dl-btn .btn-ico rect { fill: #69db7c; }
+  .dl-btn.disabled {
+    pointer-events: none;
+    animation: none;
+    background-image: none;
+    -webkit-text-fill-color: currentColor;
+    color: var(--muted);
+    opacity: .55;
+  }
+  .dl-btn.disabled .btn-ico path, .dl-btn.disabled .btn-ico rect { fill: currentColor; }
+  button.dl-btn { border: 1px solid transparent; background-color: transparent; }
+
+  .dl-copy {
+    padding: 10px 15px;
+    border-radius: 11px;
+    cursor: pointer;
+    font-family: "Microsoft YaHei", "PingFang SC", sans-serif;
+    font-size: 13px;
+    border: 1px solid var(--border);
+    background: rgba(255,255,255,.07);
+    color: inherit;
+    transition: box-shadow .2s, opacity .2s;
+  }
+  .dl-copy:hover:not(:disabled) { box-shadow: 0 0 13px rgba(255,255,255,.25); }
+  .dl-copy:disabled { opacity: .45; cursor: not-allowed; }
+  body.light-mode .dl-copy { background: rgba(0,0,0,.05); }
+
+  .sha-box {
+    font-family: "Microsoft YaHei", "PingFang SC", sans-serif;
+    font-size: 12px;
+    color: var(--muted);
+    border: 1px solid var(--border);
+    border-radius: 11px;
+    padding: 10px 12px;
+  }
+  .sha-box summary { cursor: pointer; user-select: none; }
+  .sha-box code {
+    display: block;
+    margin: 9px 0;
+    padding: 9px;
+    border-radius: 8px;
+    background: rgba(0,0,0,.24);
+    word-break: break-all;
+    line-height: 1.6;
+  }
+  body.light-mode .sha-box code { background: rgba(0,0,0,.06); }
+
+  .info-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(330px, 1fr));
+    gap: 22px;
+    margin-top: 24px;
+  }
+  .dl-tips {
+    padding: 21px 25px;
+    border-radius: 16px;
+    background: var(--panel-soft);
+    border: 1px solid var(--border);
+    font-family: "Microsoft YaHei", "PingFang SC", sans-serif;
+    font-size: 14px;
+    line-height: 1.95;
+  }
+  .dl-tips b { display: block; font-size: 17px; margin-bottom: 8px; color: var(--text); }
+  .dl-tips ul, .dl-tips ol { margin: 4px 0 0 22px; }
+  .dl-tips li { margin: 5px 0; }
+
+  .qq-card { justify-content: center; }
+  .qq-num {
+    font-family: 'PVZFont', "Microsoft YaHei", sans-serif;
+    font-size: clamp(38px, 5vw, 58px);
+    letter-spacing: 5px;
+    text-align: center;
+    padding: 12px 0 6px;
+    user-select: all;
+    background-image: linear-gradient(90deg, #ff6b6b, #ffa94d, #ffe066, #69db7c, #4dd0e1, #4dabf7, #b197fc, #f783ac, #ff6b6b);
+    background-size: 300% auto;
+    -webkit-background-clip: text;
+    background-clip: text;
+    -webkit-text-fill-color: transparent;
+    animation: titleShine 14s linear infinite;
+  }
+  body.light-mode .qq-num {
+    background-image: linear-gradient(90deg, #c62828, #e65100, #f57f17, #2e7d32, #00838f, #1565c0, #6a1b9a, #ad1457, #c62828);
+  }
+
+  .dl-sec { margin-top: 30px; }
+  .dl-sec-title {
+    position: relative;
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    margin-bottom: 17px;
+    padding-left: 16px;
+    font-size: 26px;
+    letter-spacing: 1px;
+  }
+  .dl-sec-title::before {
+    content: '';
+    position: absolute;
+    left: 0; top: 10%; bottom: 10%;
+    width: 4px;
+    border-radius: 2px;
+    background-image: linear-gradient(180deg, #ff6b6b, #ffa94d, #ffe066, #69db7c, #4dd0e1, #4dabf7, #b197fc);
+  }
+  .dl-sec-title span {
+    background-image: linear-gradient(90deg, #ff6b6b, #ffa94d, #ffe066, #69db7c, #4dd0e1, #4dabf7, #b197fc, #f783ac, #ff6b6b);
+    background-size: 300% auto;
+    -webkit-background-clip: text;
+    background-clip: text;
+    -webkit-text-fill-color: transparent;
+    animation: titleShine 14s linear infinite;
+  }
+  .dl-sec-note {
+    font-family: "Microsoft YaHei", "PingFang SC", sans-serif;
+    font-size: 13px;
+    letter-spacing: 0;
+    color: var(--muted);
+    -webkit-text-fill-color: var(--muted);
+  }
+  .people-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(270px, 1fr));
+    gap: 22px;
+  }
+  .credit-card .plat-head svg { color: #fb7299; }
+  .credit-name {
+    font-size: 24px;
+    letter-spacing: .5px;
+    font-family: 'PVZFont', "Microsoft YaHei", "PingFang SC", sans-serif;
+  }
+  .credit-role {
+    font-family: "Microsoft YaHei", "PingFang SC", sans-serif;
+    font-size: 13px;
+    color: var(--muted);
+  }
+
+  .tool-logo {
+    width: 54px;
+    height: 54px;
+    border-radius: 13px;
+    object-fit: contain;
+    background: rgba(255,255,255,.07);
+  }
+  .settings-card { max-width: 900px; }
+  .setting-row {
+    display: flex;
+    align-items: center;
+    gap: 28px;
+    margin: 18px 0;
+    flex-wrap: wrap;
+  }
+  .setting-row label {
+    font-family: "Microsoft YaHei", "PingFang SC", sans-serif;
+    font-size: 22px;
+    min-width: 90px;
+  }
+  .setting-row select {
+    font-family: "Microsoft YaHei", "PingFang SC", sans-serif;
+    font-size: 17px;
+    padding: 12px 22px;
+    border-radius: 13px;
+    border: 1px solid rgba(124,179,66,.65);
+    background: rgba(20,32,20,.86);
+    color: #e8f5e9;
+    cursor: pointer;
+    box-shadow: 0 0 16px rgba(124,179,66,.2);
+  }
+  .setting-row select option { color: #111; }
+  body.light-mode .setting-row select { background: rgba(255,255,255,.82); color: #15240f; }
+
+  .dl-toast {
+    position: fixed;
+    left: 50%;
+    bottom: 40px;
+    transform: translate(-50%, 18px);
+    padding: 14px 24px;
+    border-radius: 13px;
+    z-index: 999;
+    background: rgba(18,30,18,.94);
+    color: #e8f5e9;
+    box-shadow: 0 12px 34px rgba(0,0,0,.52);
+    font-family: "Microsoft YaHei", "PingFang SC", sans-serif;
+    font-size: 14px;
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity .28s ease, transform .28s ease;
+    max-width: calc(100vw - 32px);
+    text-align: center;
+  }
+  .dl-toast.show { opacity: 1; transform: translate(-50%, 0); }
+  body.light-mode .dl-toast { background: rgba(255,255,255,.96); color: #15240f; }
+
+  @media (max-width: 900px) {
+    .topbar { grid-template-columns: 1fr auto; }
+    .brand { grid-column: 1; grid-row: 1; }
+    .top-actions { grid-column: 2; grid-row: 1; justify-self: end; }
+    .tabs { grid-column: 1 / -1; grid-row: 2; }
+    .game-tabs { margin-left: 0; }
+    .content { padding: 20px 14px 40px; }
+    .topbar { padding: 12px 16px; }
+    .library-hero { margin-top: 4vh; }
+    .game-logo { height: 46px; }
+  }
+</style>
+</head>
+<body>
+  <div class="bg" id="bg"></div>
+  <div class="bg-veil" id="bgVeil"></div>
+
+  <header class="topbar">
+    <button class="brand" id="brandHome" type="button" aria-label="dmwMLSGame">
+      <img class="brand-ico" src="assets/icon.ico" alt="">
+      <span class="brand-text">dmwMLSGame</span>
+    </button>
+
+    <nav class="tabs" aria-label="主导航">
+      <button class="tab" id="navLibrary" type="button" data-nav="library" data-i18n="nav_library">游戏库</button>
+      <button class="tab" id="navSettings" type="button" data-nav="settings" data-i18n="nav_settings">设置</button>
+    </nav>
+
+    <div class="top-actions">
+      <button class="bright-toggle" id="brightToggle" type="button" data-i18n="toggle_bright">切换亮度</button>
+    </div>
+  </header>
+
+  <main class="content">
+    <!-- ===== dmwMLSGame 游戏库 ===== -->
+    <section class="view active" id="libraryView">
+      <div class="library-hero">
+        <div class="library-kicker">dmwMLSGame</div>
+        <h1 class="library-title" data-i18n="library_title">选择游戏</h1>
+        <p class="library-sub" data-i18n="library_sub">这里是 dmwMLSGame 游戏库。点击游戏图标，进入对应的下载、工具、社区和制作组页面。</p>
+        <button class="dl-btn rainbow-edge library-cta" id="libraryDownloadCta" type="button">
+          <svg class="btn-ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v10.2l3.6-3.6 1.4 1.4L12 16.4l-5-5.4 1.4-1.4L12 13.2V3z"/><rect x="4" y="18" width="16" height="2.4" rx="1.2"/></svg>
+          <span data-i18n="library_cta">下载 Windows / Android 启动器</span>
+        </button>
+      </div>
+
+      <div class="library-grid-head">
+        <h2 data-i18n="library_grid_title">全部游戏</h2>
+        <span class="library-count" data-i18n="library_count">1 款游戏</span>
+      </div>
+
+      <div class="game-grid">
+        <button class="game-tile" id="openPvzGame" type="button" data-open-game="pvz2demonking">
+          <div class="game-cover">
+            <img src="assets/pvzdk.png" alt="PVZ2DemonKing">
+          </div>
+          <div class="game-name">PVZ2DemonKing</div>
+          <div class="game-desc" data-i18n="pvz_tile_desc">植物大战僵尸2同人游戏</div>
+          <div class="game-platforms">
+            <span>Windows</span>
+            <span>Android</span>
+          </div>
+          <div class="game-enter">
+            <span data-i18n="game_enter">进入游戏页</span>
+            <span>→</span>
+          </div>
+        </button>
+      </div>
+    </section>
+
+    <!-- ===== PVZ2DemonKing 游戏分区 ===== -->
+    <section class="view" id="gameView">
+      <div class="game-subbar">
+        <button class="back-btn" id="backLibrary" type="button">← <span data-i18n="game_back">返回游戏库</span></button>
+        <img class="game-logo" src="assets/title.png" alt="PVZ2DemonKing">
+
+        <nav class="game-tabs" aria-label="PVZ2DemonKing 页面标签">
+          <button class="tab active" type="button" data-game-tab="download" data-i18n="tab_launcher">下载启动器</button>
+          <button class="tab" type="button" data-game-tab="credits" data-i18n="tab_credits">制作组</button>
+        </nav>
+      </div>
+
+      <!-- 启动器下载 -->
+      <div class="game-panel active" data-game-panel="download">
+        <div class="dl-wrap">
+          <div class="dl-hero rainbow-edge">
+            <img class="dl-ico" src="assets/icon.ico" alt="dmwMLSGame Launcher">
+            <div class="dl-info">
+              <div class="dl-name">dmwMLSGame Launcher</div>
+              <div class="dl-sub" data-i18n="launcher_desc">先下载并安装 dmwMLSGame 启动器，再在启动器里下载、更新和管理 PVZ2DemonKing。</div>
+              <div class="dl-tags">
+                <span class="dl-tag"><span data-i18n="launcher_latest">最新版本</span> <b id="launcherVersion">—</b></span>
+                <span class="dl-tag"><span data-i18n="launcher_date">发布日期</span> <b id="launcherDate">—</b></span>
+                <span class="dl-tag"><span data-i18n="launcher_channel">通道</span> <b id="launcherChannel">stable</b></span>
+              </div>
+            </div>
+          </div>
+
+          <div class="launcher-status" id="launcherStatus" data-i18n="launcher_loading">正在读取最新启动器信息…</div>
+
+          <div class="dl-grid">
+            <!-- Windows -->
+            <div class="dl-card rainbow-edge dl-card-big">
+              <div class="plat-head">
+                <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="2" y="2" width="9" height="9" fill="#4dd0e1"/><rect x="13" y="2" width="9" height="9" fill="#4dd0e1"/><rect x="2" y="13" width="9" height="9" fill="#4dd0e1"/><rect x="13" y="13" width="9" height="9" fill="#4dd0e1"/></svg>
+                <span data-i18n="launcher_win">Windows 启动器</span>
+              </div>
+              <div class="plat-sub" data-i18n="launcher_win_sub">Windows 10 / 11 · 64 位</div>
+              <div class="plat-meta"><span data-i18n="launcher_file">文件</span>：<span id="winFile">—</span></div>
+              <div class="plat-meta"><span data-i18n="launcher_size">大小</span>：<span id="winSize">—</span></div>
+              <details class="sha-box" id="winShaBox" hidden>
+                <summary data-i18n="launcher_sha">SHA256 校验值</summary>
+                <code id="winSha"></code>
+                <button class="dl-copy" id="winShaCopy" type="button" data-i18n="launcher_sha_copy">复制校验值</button>
+              </details>
+              <div class="dl-actions">
+                <a class="dl-btn rainbow-edge disabled" id="winDownload" target="_blank" rel="noopener">
+                  <svg class="btn-ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v10.2l3.6-3.6 1.4 1.4L12 16.4l-5-5.4 1.4-1.4L12 13.2V3z"/><rect x="4" y="18" width="16" height="2.4" rx="1.2"/></svg>
+                  <span data-i18n="launcher_download">下载 Windows 启动器</span>
+                </a>
+                <button class="dl-copy" id="winCopyLink" type="button" disabled data-i18n="launcher_copy">复制链接</button>
+              </div>
+            </div>
+
+            <!-- Android -->
+            <div class="dl-card rainbow-edge dl-card-big">
+              <div class="plat-head">
+                <svg viewBox="0 0 24 24" aria-hidden="true">
+                  <path d="M7.2 9.2h9.6V18a2.2 2.2 0 0 1-2.2 2.2H9.4A2.2 2.2 0 0 1 7.2 18V9.2z" fill="#69db7c"/>
+                  <path d="M6.2 9.2h11.6" stroke="#69db7c" stroke-width="1.7" stroke-linecap="round"/>
+                  <path d="M8.1 5.2 9.5 7M15.9 5.2 14.5 7" stroke="#69db7c" stroke-width="1.7" stroke-linecap="round"/>
+                  <circle cx="10" cy="11.8" r=".8" fill="#102015"/>
+                  <circle cx="14" cy="11.8" r=".8" fill="#102015"/>
+                </svg>
+                <span data-i18n="launcher_android">Android 启动器</span>
+              </div>
+              <div class="plat-sub" data-i18n="launcher_android_sub">Android 8.0 及以上</div>
+              <div class="plat-meta"><span data-i18n="launcher_file">文件</span>：<span id="androidFile">—</span></div>
+              <div class="plat-meta"><span data-i18n="launcher_version">版本</span>：<span id="androidVersion">—</span></div>
+              <div class="plat-meta"><span data-i18n="launcher_size">大小</span>：<span id="androidSize">—</span></div>
+              <div class="dl-tips" style="padding:13px 15px;">
+                <span data-i18n="launcher_android_tip">安装 APK 时，如果系统弹出提示，请允许当前浏览器或文件管理器安装未知应用。</span>
+              </div>
+              <div class="dl-actions">
+                <a class="dl-btn rainbow-edge disabled" id="androidDownload" target="_blank" rel="noopener">
+                  <svg class="btn-ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v10.2l3.6-3.6 1.4 1.4L12 16.4l-5-5.4 1.4-1.4L12 13.2V3z"/><rect x="4" y="18" width="16" height="2.4" rx="1.2"/></svg>
+                  <span data-i18n="launcher_download">下载 Android 启动器</span>
+                </a>
+                <button class="dl-copy" id="androidCopyLink" type="button" disabled data-i18n="launcher_copy">复制链接</button>
+              </div>
+            </div>
+          </div>
+
+          <div class="info-grid">
+            <div class="dl-tips">
+              <b data-i18n="launcher_steps_title">安装后怎么下载游戏</b>
+              <ol>
+                <li data-i18n="launcher_step1">下载并安装对应系统的 dmwMLSGame 启动器。</li>
+                <li data-i18n="launcher_step2">打开启动器，在游戏库中找到 PVZ2DemonKing。</li>
+                <li data-i18n="launcher_step3">选择安装位置并等待下载完成，之后就能在“我的库”里启动、更新和管理游戏。</li>
+              </ol>
+            </div>
+
+            <div class="dl-card rainbow-edge qq-card">
+              <div class="plat-head">
+                <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5.5h16v9.5H9.8L5.5 18.6V15H4z" fill="none" stroke="#4dd0e1" stroke-width="1.6" stroke-linejoin="round"/><path d="M8.2 10.2h7.6" stroke="#4dd0e1" stroke-width="1.6" stroke-linecap="round"/></svg>
+                <span data-i18n="qq_title">QQ版本交流群</span>
+              </div>
+              <div class="plat-sub" data-i18n="qq_desc">新版本发布、问题反馈、玩法交流都在群里，进群后请先看看群公告。</div>
+              <div class="qq-num" id="qqNumber">1107211461</div>
+              <div class="plat-sub" data-i18n="qq_title_note">更新通知 · BUG 反馈 · 玩法讨论</div>
+              <div class="dl-actions">
+                <button class="dl-btn rainbow-edge" id="qqCopyBtn" type="button">
+                  <svg class="btn-ico" viewBox="0 0 24 24" aria-hidden="true"><rect x="9" y="9" width="11" height="11" rx="2"/><path d="M15 6.5V6a2 2 0 0 0-2-2H6a2 2 0 0 0-2 2v7a2 2 0 0 0 2 2h.5"/></svg>
+                  <span data-i18n="qq_copy">复制群号</span>
+                </button>
+              </div>
+            </div>
+          </div>
+
+          <div class="dl-tips" id="releaseNotesBox" style="margin-top:24px;">
+            <b data-i18n="launcher_notes_title">启动器更新说明</b>
+            <div id="launcherNotes">—</div>
+          </div>
+        </div>
+      </div>
+
+      <!-- 制作组 -->
+      <div class="game-panel" data-game-panel="credits">
+        <div class="dl-wrap">
+          <div class="dl-sec">
+            <div class="dl-sec-title">
+              <span data-i18n="credits_title">PVZ2DemonKing 制作组</span>
+              <span class="dl-sec-note" data-i18n="credits_title_note">点击前往 B 站主页</span>
+            </div>
+
+            <div class="people-grid">
+              <div class="dl-card rainbow-edge credit-card">
+                <div class="plat-head">
+                  <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6.5 3.2h11a2.8 2.8 0 0 1 2.8 2.8v9.2a2.8 2.8 0 0 1-2.8 2.8h-11A2.8 2.8 0 0 1 3.7 15.2V6a2.8 2.8 0 0 1 2.8-2.8z" fill="none" stroke="#fb7299" stroke-width="1.6"/><path d="M8.6 2.4 10 5M15.4 2.4 14 5" stroke="#fb7299" stroke-width="1.6" stroke-linecap="round"/><path d="M10.2 10.3v3.4M13.8 10.3v3.4" stroke="#fb7299" stroke-width="1.8" stroke-linecap="round"/></svg>
+                  <span data-i18n="credit_role_author">作者</span>
+                </div>
+                <div class="credit-name">@大魔王MLS</div>
+                <div class="plat-sub" data-i18n="credit_author_sub">项目发起人与主程序，负责整体玩法设计与版本规划。</div>
+                <div class="dl-actions">
+                  <a class="dl-btn rainbow-edge" href="https://space.bilibili.com/3546591333976248?spm_id_from=333.1007.0.0" target="_blank" rel="noopener">
+                    <svg class="btn-ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 20l18-8L3 4l4 8-4 8z"/></svg>
+                    <span data-i18n="credit_go">前往 B 站</span>
+                  </a>
+                </div>
+              </div>
+
+              <div class="dl-card rainbow-edge credit-card">
+                <div class="plat-head">
+                  <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6.5 3.2h11a2.8 2.8 0 0 1 2.8 2.8v9.2a2.8 2.8 0 0 1-2.8 2.8h-11A2.8 2.8 0 0 1 3.7 15.2V6a2.8 2.8 0 0 1 2.8-2.8z" fill="none" stroke="#fb7299" stroke-width="1.6"/><path d="M8.6 2.4 10 5M15.4 2.4 14 5" stroke="#fb7299" stroke-width="1.6" stroke-linecap="round"/><path d="M10.2 10.3v3.4M13.8 10.3v3.4" stroke="#fb7299" stroke-width="1.8" stroke-linecap="round"/></svg>
+                  <span data-i18n="credit_role_artist">植物画师</span>
+                </div>
+                <div class="credit-name">@柚汽射手Soda-Pomelo</div>
+                <div class="plat-sub" data-i18n="credit_artist_sub">负责游戏中自制植物美术资源。</div>
+                <div class="dl-actions">
+                  <a class="dl-btn rainbow-edge" href="https://space.bilibili.com/3632319543904984?spm_id_from=333.1387.follow.user_card.click" target="_blank" rel="noopener">
+                    <svg class="btn-ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 20l18-8L3 4l4 8-4 8z"/></svg>
+                    <span data-i18n="credit_go">前往 B 站</span>
+                  </a>
+                </div>
+              </div>
+
+              <div class="dl-card rainbow-edge credit-card">
+                <div class="plat-head">
+                  <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6.5 3.2h11a2.8 2.8 0 0 1 2.8 2.8v9.2a2.8 2.8 0 0 1-2.8 2.8h-11A2.8 2.8 0 0 1 3.7 15.2V6a2.8 2.8 0 0 1 2.8-2.8z" fill="none" stroke="#fb7299" stroke-width="1.6"/><path d="M8.6 2.4 10 5M15.4 2.4 14 5" stroke="#fb7299" stroke-width="1.6" stroke-linecap="round"/><path d="M10.2 10.3v3.4M13.8 10.3v3.4" stroke="#fb7299" stroke-width="1.8" stroke-linecap="round"/></svg>
+                  <span data-i18n="credit_role_level">关卡师</span>
+                </div>
+                <div class="credit-name">@墨影2136458967</div>
+                <div class="plat-sub" data-i18n="credit_level_sub">负责关卡编排、难度曲线与关卡相关玩法设计。</div>
+                <div class="dl-actions">
+                  <a class="dl-btn rainbow-edge" href="https://space.bilibili.com/695974945?spm_id_from=333.1387.follow.user_card.click" target="_blank" rel="noopener">
+                    <svg class="btn-ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 20l18-8L3 4l4 8-4 8z"/></svg>
+                    <span data-i18n="credit_go">前往 B 站</span>
+                  </a>
+                </div>
+              </div>
+            </div>
+
+            <div class="dl-tips" style="margin-top:22px;">
+              <b data-i18n="credits_tips_title">关于制作组</b>
+              <ul>
+                <li data-i18n="credits_tip1">以上链接均跳转 B 站个人主页，在新标签页打开，不会离开本网站。</li>
+              </ul>
+            </div>
+          </div>
+        </div>
+      </div>
+
+    </section>
+
+    <!-- ===== 设置 ===== -->
+    <section class="view" id="settingsView">
+      <div class="dl-wrap">
+        <div class="dl-card rainbow-edge settings-card">
+          <div class="dl-sec-title" style="margin-bottom:8px;">
+            <span data-i18n="nav_settings">设置</span>
+          </div>
+          <div class="setting-row">
+            <label for="setBright" data-i18n="label_bright">亮度</label>
+            <select id="setBright">
+              <option value="dark" data-i18n="opt_dark">暗色</option>
+              <option value="light" data-i18n="opt_light">亮色</option>
+            </select>
+          </div>
+          <div class="setting-row">
+            <label for="setLang" data-i18n="label_lang">语言</label>
+            <select id="setLang">
+              <option value="zh" data-i18n="opt_zh">中文</option>
+              <option value="en" data-i18n="opt_en">English</option>
+            </select>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+<script>
+(function () {
+  'use strict';
+
+  var MANIFEST_URL = 'https://pvz2-demonking.pages.dev/Launcher_Version.json';
+  var QQ_NUMBER = '1107211461';
+
+  var I18N = {
+    zh: {
+      page_title: 'dmwMLSGame 游戏库',
+      nav_library: '游戏库',
+      nav_settings: '设置',
+      library_title: '选择游戏',
+      library_sub: '这里是 dmwMLSGame 游戏库。点击游戏图标，进入对应的下载、工具、社区和制作组页面。',
+      library_grid_title: '全部游戏',
+      library_count: '1 款游戏',
+      library_cta: '下载 Windows / Android 启动器',
+      pvz_tile_desc: '植物大战僵尸2同人游戏',
+      game_enter: '进入游戏页',
+      game_back: '返回游戏库',
+      tab_launcher: '下载启动器',
+      tab_credits: '制作组',
+      toggle_bright: '切换亮度',
+      label_bright: '亮度',
+      label_lang: '语言',
+      opt_dark: '暗色',
+      opt_light: '亮色',
+      opt_zh: '中文',
+      opt_en: 'English',
+
+      launcher_desc: '先下载并安装 dmwMLSGame 启动器，再在启动器里下载、更新和管理 PVZ2DemonKing。',
+      launcher_latest: '最新版本',
+      launcher_date: '发布日期',
+      launcher_channel: '通道',
+      launcher_loading: '正在读取最新启动器信息…',
+      launcher_ready: '已读取启动器清单。',
+      launcher_error: '启动器清单读取失败，请检查网络后重试。',
+      launcher_retry: '重新读取',
+      launcher_download: '下载启动器',
+      launcher_copy: '复制链接',
+      launcher_copied: '下载链接已复制到剪贴板',
+      launcher_copy_fail: '复制失败，请手动复制链接',
+      launcher_file: '文件',
+      launcher_size: '大小',
+      launcher_version: '版本',
+      launcher_unknown_file: '未标注文件名',
+      launcher_unknown_size: '未标注大小',
+      launcher_unknown_version: '未标注版本',
+      launcher_no_url: '暂未提供下载地址',
+      launcher_toast: '下载已开始，可在浏览器下载记录中查看进度。',
+      launcher_sha: 'SHA256 校验值',
+      launcher_sha_copy: '复制校验值',
+      launcher_sha_copied: '校验值已复制',
+      launcher_notes_title: '启动器更新说明',
+      launcher_no_notes: '暂无更新说明。',
+      launcher_win: 'Windows 启动器',
+      launcher_win_sub: 'Windows 10 / 11 · 64 位',
+      launcher_android: 'Android 启动器',
+      launcher_android_sub: 'Android 8.0 及以上',
+      launcher_android_tip: '安装 APK 时，如果系统弹出提示，请允许当前浏览器或文件管理器安装未知应用。',
+      launcher_steps_title: '安装后怎么下载游戏',
+      launcher_step1: '下载并安装对应系统的 dmwMLSGame 启动器。',
+      launcher_step2: '打开启动器，在游戏库中找到 PVZ2DemonKing。',
+      launcher_step3: '选择安装位置并等待下载完成，之后就能在“我的库”里启动、更新和管理游戏。',
+
+      qq_title: 'QQ版本交流群',
+      qq_desc: '新版本发布、问题反馈、玩法交流都在群里，进群后请先看看群公告。',
+      qq_title_note: '更新通知 · BUG 反馈 · 玩法讨论',
+      qq_copy: '复制群号',
+      qq_copied: '群号已复制，去 QQ 里搜索即可',
+      qq_copy_fail: '复制失败，请手动选中群号',
+
+      credits_title: 'PVZ2DemonKing 制作组',
+      credits_title_note: '点击前往 B 站主页',
+      credit_role_author: '作者',
+      credit_role_artist: '植物画师',
+      credit_role_level: '关卡师',
+      credit_author_sub: '项目发起人与主程序，负责整体玩法设计与版本规划。',
+      credit_artist_sub: '负责游戏中自制植物美术资源。',
+      credit_level_sub: '负责关卡编排、难度曲线与关卡相关玩法设计。',
+      credit_go: '前往 B 站',
+      credits_tips_title: '关于制作组',
+      credits_tip1: '以上链接均跳转 B 站个人主页，在新标签页打开，不会离开本网站。'
+    },
+    en: {
+      page_title: 'dmwMLSGame Library',
+      nav_library: 'Library',
+      nav_settings: 'Settings',
+      library_title: 'Choose a Game',
+      library_sub: 'Welcome to the dmwMLSGame library. Select a game icon for downloads, tools, community links and credits.',
+      library_grid_title: 'All Games',
+      library_count: '1 game',
+      library_cta: 'Get Windows / Android Launcher',
+      pvz_tile_desc: 'Plants vs. Zombies 2 fan game',
+      game_enter: 'Open game page',
+      game_back: 'Back to library',
+      tab_launcher: 'Launcher',
+      tab_credits: 'Credits',
+      toggle_bright: 'Toggle brightness',
+      label_bright: 'Brightness',
+      label_lang: 'Language',
+      opt_dark: 'Dark',
+      opt_light: 'Light',
+      opt_zh: '中文',
+      opt_en: 'English',
+
+      launcher_desc: 'Install the dmwMLSGame launcher first, then download, update and manage PVZ2DemonKing inside it.',
+      launcher_latest: 'Latest',
+      launcher_date: 'Released',
+      launcher_channel: 'Channel',
+      launcher_loading: 'Loading launcher information…',
+      launcher_ready: 'Launcher manifest loaded.',
+      launcher_error: 'Failed to load the launcher manifest. Check your network and try again.',
+      launcher_retry: 'Retry',
+      launcher_download: 'Download Launcher',
+      launcher_copy: 'Copy link',
+      launcher_copied: 'Download link copied',
+      launcher_copy_fail: 'Copy failed. Please copy the link manually.',
+      launcher_file: 'File',
+      launcher_size: 'Size',
+      launcher_version: 'Version',
+      launcher_unknown_file: 'No file name provided',
+      launcher_unknown_size: 'Size not listed',
+      launcher_unknown_version: 'Version not listed',
+      launcher_no_url: 'Download URL is not available',
+      launcher_toast: 'Download started. Check your browser downloads for progress.',
+      launcher_sha: 'SHA256 checksum',
+      launcher_sha_copy: 'Copy checksum',
+      launcher_sha_copied: 'Checksum copied',
+      launcher_notes_title: 'Release Notes',
+      launcher_no_notes: 'No release notes yet.',
+      launcher_win: 'Windows Launcher',
+      launcher_win_sub: 'Windows 10 / 11 · 64-bit',
+      launcher_android: 'Android Launcher',
+      launcher_android_sub: 'Android 8.0 or later',
+      launcher_android_tip: 'When installing the APK, allow the browser or file manager to install unknown apps if prompted.',
+      launcher_steps_title: 'How to download the game after installation',
+      launcher_step1: 'Download and install the dmwMLSGame launcher for your system.',
+      launcher_step2: 'Open the launcher and find PVZ2DemonKing in the game library.',
+      launcher_step3: 'Choose an install location and wait for the download to finish. You can then launch, update and manage the game from “My Library”.',
+
+      qq_title: 'QQ Group',
+      qq_desc: 'New releases, bug reports and gameplay chat all happen here. Check the pinned notice once you join.',
+      qq_title_note: 'Updates · Bug reports · Discussion',
+      qq_copy: 'Copy group number',
+      qq_copied: 'Group number copied — paste it in QQ search',
+      qq_copy_fail: 'Copy failed — please select the number manually',
+
+      credits_title: 'PVZ2DemonKing Team',
+      credits_title_note: 'Click to open Bilibili profiles',
+      credit_role_author: 'Author',
+      credit_role_artist: 'Plant Artist',
+      credit_role_level: 'Level Designer',
+      credit_author_sub: 'Project founder and lead programmer — gameplay design and release planning.',
+      credit_artist_sub: 'Creates custom plant art assets for the game.',
+      credit_level_sub: 'Builds levels, tunes difficulty and designs level gameplay.',
+      credit_go: 'Visit Bilibili',
+      credits_tips_title: 'About the team',
+      credits_tip1: 'All links open a Bilibili profile in a new tab without leaving this site.'
+    }
+  };
+
+  var launcherState = { data: null, release: null, status: 'loading' };
+
+  function $(id) { return document.getElementById(id); }
+  function getLang() { return localStorage.getItem('dmwmls_lang') || localStorage.getItem('pvz_lang') || 'zh'; }
+  function getBright() { return localStorage.getItem('dmwmls_bright') || localStorage.getItem('pvz_bright') || 'dark'; }
+  function t(key) {
+    var lang = getLang();
+    var dict = I18N[lang] || I18N.zh;
+    return dict[key] != null ? dict[key] : (I18N.zh[key] || key);
+  }
+
+  if (localStorage.getItem('dmwmls_bright') === null && localStorage.getItem('pvz_bright') === null) {
+    localStorage.setItem('dmwmls_bright', 'dark');
+  }
+
+  function applyBrightness() {
+    var mode = getBright();
+    document.body.classList.toggle('light-mode', mode === 'light');
+    var select = $('setBright');
+    if (select) select.value = mode;
+  }
+
+  function applyLang() {
+    var lang = getLang();
+    document.documentElement.lang = lang === 'en' ? 'en' : 'zh-CN';
+    document.title = t('page_title');
+    document.querySelectorAll('[data-i18n]').forEach(function (node) {
+      var key = node.getAttribute('data-i18n');
+      if (I18N[lang] && I18N[lang][key] != null) {
+        node.textContent = I18N[lang][key];
+      } else if (I18N.zh[key] != null) {
+        node.textContent = I18N.zh[key];
+      }
+    });
+    var langSelect = $('setLang');
+    if (langSelect) langSelect.value = lang;
+    if (launcherState.release) renderLauncher();
+  }
+
+  function showToast(message) {
+    var old = $('siteToast');
+    if (old) old.remove();
+    var toast = document.createElement('div');
+    toast.id = 'siteToast';
+    toast.className = 'dl-toast';
+    toast.textContent = message;
+    document.body.appendChild(toast);
+    requestAnimationFrame(function () { toast.classList.add('show'); });
+    setTimeout(function () {
+      toast.classList.remove('show');
+      setTimeout(function () { if (toast.parentNode) toast.remove(); }, 300);
+    }, 2600);
+  }
+
+  function copyText(text, okMessage, failMessage) {
+    if (!text) {
+      showToast(failMessage || t('launcher_copy_fail'));
+      return;
+    }
+    function fallback() {
+      var area = document.createElement('textarea');
+      area.value = text;
+      area.style.position = 'fixed';
+      area.style.top = '-9999px';
+      document.body.appendChild(area);
+      area.select();
+      var ok = false;
+      try { ok = document.execCommand('copy'); } catch (e) { ok = false; }
+      area.remove();
+      showToast(ok ? (okMessage || t('launcher_copied')) : (failMessage || t('launcher_copy_fail')));
+    }
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      navigator.clipboard.writeText(text).then(function () {
+        showToast(okMessage || t('launcher_copied'));
+      }, fallback);
+    } else {
+      fallback();
+    }
+  }
+
+  /* ===== 路由：游戏库 / PVZ2DemonKing / 设置 ===== */
+  function isGameRoute() {
+    return /pvz|demonking|game/i.test(location.hash || '');
+  }
+
+  function isSettingsRoute() {
+    return /settings/i.test(location.hash || '');
+  }
+
+  /* 只下载启动器（从游戏库的下载按钮进入），不展示游戏标题等游戏专属内容 */
+  function isLauncherRoute() {
+    return /launcher/i.test(location.hash || '');
+  }
+
+  function activateGameTab(name) {
+    var tabName = name || 'download';
+    document.querySelectorAll('[data-game-tab]').forEach(function (btn) {
+      btn.classList.toggle('active', btn.getAttribute('data-game-tab') === tabName);
+    });
+    document.querySelectorAll('[data-game-panel]').forEach(function (panel) {
+      panel.classList.toggle('active', panel.getAttribute('data-game-panel') === tabName);
+    });
+  }
+
+  function route() {
+    var settings = isSettingsRoute();
+    var launcher = !settings && isLauncherRoute();
+    var game = !settings && isGameRoute();
+    var inGame = launcher || game;
+    document.body.classList.toggle('game-mode', inGame);
+    document.body.classList.toggle('launcher-entry', launcher);
+    $('libraryView').classList.toggle('active', !inGame && !settings);
+    $('gameView').classList.toggle('active', inGame);
+    $('settingsView').classList.toggle('active', settings);
+    $('navLibrary').classList.toggle('active', !inGame && !settings);
+    $('navSettings').classList.toggle('active', settings);
+    if (inGame && !document.querySelector('[data-game-panel].active')) activateGameTab('download');
+    window.scrollTo(0, 0);
+  }
+
+  function openGame(tab) {
+    activateGameTab(tab || 'download');
+    if (!isGameRoute()) location.hash = '#/pvz2demonking';
+    route();
+  }
+
+  function openLauncher() {
+    activateGameTab('download');
+    location.hash = '#/launcher';
+    route();
+  }
+
+  $('brandHome').addEventListener('click', function () {
+    location.hash = '#/';
+  });
+  $('backLibrary').addEventListener('click', function () {
+    location.hash = '#/';
+  });
+  $('navLibrary').addEventListener('click', function () {
+    location.hash = '#/';
+  });
+  $('navSettings').addEventListener('click', function () {
+    location.hash = '#/settings';
+  });
+  $('openPvzGame').addEventListener('click', function () {
+    openGame('download');
+  });
+  $('libraryDownloadCta').addEventListener('click', function () {
+    openLauncher();
+  });
+  document.querySelectorAll('[data-game-tab]').forEach(function (btn) {
+    btn.addEventListener('click', function () {
+      activateGameTab(btn.getAttribute('data-game-tab'));
+    });
+  });
+  window.addEventListener('hashchange', route);
+
+  /* ===== 亮度和语言 ===== */
+  $('brightToggle').addEventListener('click', function () {
+    var next = getBright() === 'light' ? 'dark' : 'light';
+    localStorage.setItem('dmwmls_bright', next);
+    applyBrightness();
+  });
+  $('setBright').addEventListener('change', function (e) {
+    localStorage.setItem('dmwmls_bright', e.target.value);
+    applyBrightness();
+  });
+  $('setLang').addEventListener('change', function (e) {
+    localStorage.setItem('dmwmls_lang', e.target.value);
+    applyLang();
+  });
+
+  /* ===== QQ 群 ===== */
+  $('qqNumber').textContent = QQ_NUMBER;
+  $('qqCopyBtn').addEventListener('click', function () {
+    copyText(QQ_NUMBER, t('qq_copied'), t('qq_copy_fail'));
+  });
+
+  /* ===== 启动器清单 ===== */
+  function formatSize(bytes) {
+    bytes = Number(bytes);
+    if (!isFinite(bytes) || bytes <= 0) return '';
+    var units = ['B', 'KB', 'MB', 'GB', 'TB'];
+    var index = Math.min(Math.floor(Math.log(bytes) / Math.log(1024)), units.length - 1);
+    var value = bytes / Math.pow(1024, index);
+    return (index === 0 ? value : value.toFixed(1)) + ' ' + units[index];
+  }
+
+  function fileNameFromUrl(url, fallback) {
+    if (url) {
+      try {
+        var parsed = new URL(url);
+        var segments = parsed.pathname.split('/').filter(Boolean);
+        var last = segments[segments.length - 1];
+        if (last) return decodeURIComponent(last);
+      } catch (e) { /* 非标准 URL 时使用 fallback */ }
+    }
+    return fallback || '';
+  }
+
+  function pickRelease(json) {
+    if (!json || typeof json !== 'object') return null;
+    var versions = Array.isArray(json.versions) ? json.versions : [];
+    for (var i = 0; i < versions.length; i++) {
+      if (versions[i] && versions[i].version === json.latest) return versions[i];
+    }
+    return versions[0] || null;
+  }
+
+  function setStatus(state, message) {
+    var box = $('launcherStatus');
+    box.hidden = false;
+    box.classList.toggle('error', state === 'error');
+    if (state === 'loading') {
+      box.textContent = message || t('launcher_loading');
+    } else if (state === 'error') {
+      box.innerHTML = '';
+      var text = document.createElement('span');
+      text.textContent = message || t('launcher_error');
+      box.appendChild(text);
+      var retry = document.createElement('button');
+      retry.className = 'launcher-retry';
+      retry.type = 'button';
+      retry.textContent = t('launcher_retry');
+      retry.addEventListener('click', loadLauncherManifest);
+      box.appendChild(retry);
+    } else {
+      box.textContent = message || '';
+      if (state === 'ready') box.hidden = true;
+    }
+  }
+
+  function setDownloadControl(kind, url) {
+    var download = $(kind + 'Download');
+    var copy = $(kind + 'CopyLink');
+    url = url ? String(url).trim() : '';
+
+    download.dataset.url = url;
+    copy.dataset.url = url;
+
+    if (url) {
+      download.href = url;
+      download.classList.remove('disabled');
+      download.setAttribute('aria-disabled', 'false');
+      copy.disabled = false;
+    } else {
+      download.removeAttribute('href');
+      download.classList.add('disabled');
+      download.setAttribute('aria-disabled', 'true');
+      copy.disabled = true;
+    }
+  }
+
+  function renderPlatform(kind, info, release) {
+    info = info && typeof info === 'object' ? info : {};
+    var url = info.url ? String(info.url).trim() : '';
+    var file = fileNameFromUrl(url, info.fileName) || t('launcher_unknown_file');
+    var size = formatSize(info.size) || (info.size ? String(info.size) : t('launcher_unknown_size'));
+
+    $(kind + 'File').textContent = file;
+    $(kind + 'Size').textContent = size;
+
+    if (kind === 'android') {
+      var version = info.version || release.displayVersion || release.version || '';
+      $('androidVersion').textContent = version || t('launcher_unknown_version');
+    }
+
+    var shaBox = $(kind + 'ShaBox');
+    var sha = $(kind + 'Sha');
+    var shaCopy = $(kind + 'ShaCopy');
+    if (shaBox && sha) {
+      if (info.sha256) {
+        shaBox.hidden = false;
+        sha.textContent = String(info.sha256);
+        shaCopy.dataset.sha = String(info.sha256);
+      } else {
+        shaBox.hidden = true;
+        sha.textContent = '';
+        shaCopy.dataset.sha = '';
+      }
+    }
+
+    setDownloadControl(kind, url);
+  }
+
+  function renderLauncher() {
+    var release = launcherState.release;
+    if (!release) return;
+
+    var json = launcherState.data || {};
+    var version = release.displayVersion || release.version || json.latest || t('launcher_unknown_version');
+    $('launcherVersion').textContent = version;
+    $('launcherDate').textContent = release.releaseDate || '—';
+    $('launcherChannel').textContent = release.channel || 'stable';
+    $('launcherNotes').textContent = release.releaseNotes && String(release.releaseNotes).trim()
+      ? String(release.releaseNotes).trim()
+      : t('launcher_no_notes');
+
+    renderPlatform('win', release.windows, release);
+    renderPlatform('android', release.android, release);
+  }
+
+  function loadLauncherManifest() {
+    launcherState.status = 'loading';
+    setStatus('loading');
+
+    fetch(MANIFEST_URL, { cache: 'no-store' })
+      .then(function (response) {
+        if (!response.ok) throw new Error('HTTP ' + response.status);
+        return response.json();
+      })
+      .then(function (json) {
+        var release = pickRelease(json);
+        if (!release) throw new Error('No launcher version found');
+        launcherState.data = json;
+        launcherState.release = release;
+        launcherState.status = 'ready';
+        renderLauncher();
+        setStatus('ready', t('launcher_ready'));
+      })
+      .catch(function (error) {
+        launcherState.status = 'error';
+        launcherState.data = null;
+        launcherState.release = null;
+        $('launcherVersion').textContent = t('launcher_unknown_version');
+        $('launcherDate').textContent = '—';
+        $('launcherNotes').textContent = t('launcher_error');
+        $('winFile').textContent = '—';
+        $('winSize').textContent = '—';
+        $('androidFile').textContent = '—';
+        $('androidVersion').textContent = '—';
+        $('androidSize').textContent = '—';
+        $('winShaBox').hidden = true;
+        setDownloadControl('win', '');
+        setDownloadControl('android', '');
+        setStatus('error', t('launcher_error'));
+        if (window && window.console) console.warn('Launcher manifest load failed:', error);
+      });
+  }
+
+  ['win', 'android'].forEach(function (kind) {
+    $(kind + 'Download').addEventListener('click', function (event) {
+      var url = this.dataset.url;
+      if (!url || this.classList.contains('disabled')) {
+        event.preventDefault();
+        showToast(t('launcher_no_url'));
+        return;
+      }
+      showToast(t('launcher_toast'));
+    });
+
+    $(kind + 'CopyLink').addEventListener('click', function () {
+      copyText(this.dataset.url || '', t('launcher_copied'), t('launcher_copy_fail'));
+    });
+  });
+
+  var winShaCopy = $('winShaCopy');
+  if (winShaCopy) {
+    winShaCopy.addEventListener('click', function () {
+      copyText(this.dataset.sha || '', t('launcher_sha_copied'), t('launcher_copy_fail'));
+    });
+  }
+
+  applyBrightness();
+  applyLang();
+  route();
+  loadLauncherManifest();
+})();
+</script>
+</body>
+</html>

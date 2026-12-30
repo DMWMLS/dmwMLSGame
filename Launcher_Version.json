@@ -1,0 +1,26 @@
+{
+  "appId": "dmwMLSGamelauncher.exe",
+  "latest": "0.0.12",
+  "minSupported": "0.0.12",
+  "force": false,
+  "versions": [
+    {
+      "version": "0.0.12",
+      "displayVersion": "0.0.12",
+      "channel": "stable",
+      "releaseDate": "2026-12-30",
+      "releaseNotes": "",
+      "windows": {
+        "fileName": "dmwMLSGamelauncher_V0.0.12",
+        "url": "https://xsadwsd.kdns.fr/https://github.com/DMWMLS/Pvz2DkLauncher/releases/download/dmwMLSGamelauncher_v0.0.12_Setop/dmwMLSGamelauncher_v0.0.12_Setop.exe",
+        "size": 107911280,
+        "sha256": "98479331f20e9f21b24139c6be3915778837d312d5286c79aa37c6ed779d5179"
+      },
+      "android": {
+        "fileName": "dmwMLSGamelauncher_V0.0.12",
+        "url": "https://xsadwsd.kdns.fr/https://github.com/DMWMLS/Pvz2DkLauncher/releases/download/dmwMLSGamelauncher_android_v0.0.12/dmwMLSGamelauncher_android_0.0.12.apk",
+        "version": "0.0.12"
+      }
+    }
+  ]
+}
